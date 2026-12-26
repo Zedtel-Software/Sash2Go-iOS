@@ -12,7 +12,7 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - name: Test
         run: swift test --package-path Core
@@ -32,7 +32,7 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/Sash2Go.app Payload/
           zip -qry Sash2Go.ipa Payload
           shasum -a 256 Sash2Go.ipa
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Sash2Go
           path: Sash2Go.ipa
@@ -44,7 +44,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: Sash2Go }
       - run: |
           sha256sum Sash2Go.ipa > Sash2Go.ipa.sha256
