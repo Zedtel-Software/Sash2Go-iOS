@@ -1,0 +1,38 @@
+# XcodeGen makes the Xcode project from this file: `xcodegen`
+name: Sash2Go
+options:
+  bundleIdPrefix: ca.zedtel
+  deploymentTarget: { iOS: "17.0" }
+packages:
+  Sash2GoCore: { path: Core }
+targets:
+  Sash2Go:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies: [{ package: Sash2GoCore }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ca.zedtel.sash2go
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Sash2Go
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiredDeviceCapabilities: [arkit]
+        NSCameraUsageDescription: Sash2Go uses the camera to draw the floor plan and to follow where you walk. Pictures never leave this phone.
+        NSLocalNetworkUsageDescription: Sash2Go sends its measurements to your Sashinator, which can be on this network.
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: sash2go
+            CFBundleURLSchemes: [sash2go]
