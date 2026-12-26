@@ -42,17 +42,21 @@ struct FloorView: View {
     @Environment(AppModel.self) private var app
     let server: Server
     let floor: Floor
+    /// A saved scan instead of the plan that the floor uses.
+    var scan: SavedScan?
+    @State private var scans: [SavedScan] = []
     @State private var plan: Plan?
     @State private var scale: Double?
     @State private var loaded = false
     @State private var scanning = false
+    @State private var chosen: SavedScan?
 
     var body: some View {
         VStack(spacing: 16) {
             if let plan {
                 PlanMap(plan: plan)
                 NavigationLink {
-                    WalkView(session: WalkSession(server: server, floor: floor, plan: plan, alignment: Placement(scale: scale), hadScale: scale != nil))
+                    WalkView(session: WalkSession(server: server, floor: floor, scan: scan?.id, plan: plan, alignment: Placement(scale: scale), hadScale: scale != nil))
                 } label: { Label("Measure on this plan", systemImage: "figure.walk").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
             } else if loaded {
@@ -62,23 +66,28 @@ struct FloorView: View {
                 ProgressView()
                 Spacer()
             }
-            if RoomCaptureSession.isSupported && loaded {
+            if !scans.isEmpty {
+                Menu("Saved scans (\(scans.count))") { ForEach(scans) { saved in Button(saved.name) { chosen = saved } } }
+            }
+            if RoomCaptureSession.isSupported && loaded && scan == nil {
                 Button { scanning = true } label: { Label("Scan with LiDAR", systemImage: "camera.metering.matrix").frame(maxWidth: .infinity) }
                     .buttonStyle(.bordered)
             }
         }
         .controlSize(.large)
         .padding()
-        .navigationTitle(floor.name)
+        .navigationTitle(scan?.name ?? floor.name)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $scanning) { ScanView(server: server, floor: floor, hasPlan: plan != nil) }
+        .navigationDestination(isPresented: $scanning) { ScanView(server: server, floor: floor) }
+        .navigationDestination(item: $chosen) { FloorView(server: server, floor: floor, scan: $0) }
         .task { await load() }
     }
 
     private func load() async {
         do {
-            let detail = try await server.floor(floor.id)
-            let picture = detail.hasPlan ? UIImage(data: try await server.plan(floor.id)) : nil
+            let detail = if let scan { try await server.scan(scan.id) } else { try await server.floor(floor.id) }
+            let picture = detail.hasPlan ? UIImage(data: try await server.picture(floor: floor.id, scan: scan?.id)) : nil
+            scans = detail.scans ?? []
             scale = detail.scale
             // Places on a plan are the pixels of its picture. Sashinator uses 1200 × 800 for floors without one.
             let size = picture.map { CGSize(width: $0.size.width * $0.scale, height: $0.size.height * $0.scale) } ?? CGSize(width: 1200, height: 800)

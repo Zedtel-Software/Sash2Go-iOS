@@ -111,8 +111,10 @@ final class CoreTests: XCTestCase {
         let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: Server.encoder.encode(point)) as? [String: Any])
         XCTAssertEqual(Set(sent.keys), ["client_id", "x", "y", "latency_ms", "download_mbps", "measured_at"])
         XCTAssertEqual(sent["measured_at"] as? String, "1970-01-01T00:00:00Z")
-        let floor = try Server.decoder.decode(FloorDetail.self, from: Data(#"{"has_plan":true,"scale":null,"walls":[{"x1":1,"y1":2,"x2":3,"y2":4,"material":"glass"}],"surveys":[]}"#.utf8))
+        let floor = try Server.decoder.decode(PlanDetail.self, from: Data(#"{"has_plan":true,"scale":null,"walls":[{"x1":1,"y1":2,"x2":3,"y2":4,"material":"glass"}],"surveys":[],"scans":[{"id":"a","name":"Scan","created_at":"2026-12-26T10:00:00Z"}]}"#.utf8))
         XCTAssertTrue(floor.hasPlan)
         XCTAssertEqual(floor.walls.first?.material, "glass")
+        XCTAssertEqual(floor.scans?.first?.name, "Scan")
+        XCTAssertNil(try Server.decoder.decode(PlanDetail.self, from: Data(#"{"has_plan":false,"scale":2,"walls":[]}"#.utf8)).scans)
     }
 }

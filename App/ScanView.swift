@@ -87,10 +87,11 @@ struct ScanView: View {
     @Environment(\.dismiss) private var dismiss
     let server: Server
     let floor: Floor
-    let hasPlan: Bool
     @State private var model = ScanModel()
     @State private var saving = false
-    @State private var asking = false
+    @State private var name = "Scan \(Date.now.formatted(date: .abbreviated, time: .shortened))"
+    /// Saved already, if somebody comes back from the walk.
+    @State private var saved: SavedScan?
     @State private var walk: WalkSession?
 
     var body: some View {
@@ -107,19 +108,17 @@ struct ScanView: View {
                 VStack(spacing: 16) {
                     PlanMap(plan: drawing.plan)
                     Text("\(metres(drawing.size.x)) × \(metres(drawing.size.y)) m").font(.headline)
-                    Button { if hasPlan { asking = true } else { save(drawing, replace: false) } } label: {
-                        Text(saving ? "Saving…" : "Save and measure").frame(maxWidth: .infinity)
+                    TextField("Name", text: $name).textFieldStyle(.roundedBorder).disabled(saved != nil)
+                    Button { save(drawing) } label: {
+                        Text(saving ? "Saving…" : saved == nil ? "Save and measure" : "Measure again").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    Button("Scan again") { model.start() }
+                    Button("Scan again") { saved = nil; model.start() }
                     Text("Keep the app open and hold the phone upright. It is still following where you are.").font(.footnote).foregroundStyle(.secondary)
                 }
                 .disabled(saving)
                 .controlSize(.large)
                 .padding()
-                .confirmationDialog("Replace the plan of this floor? Measurements that are already on it will be in the wrong place.", isPresented: $asking, titleVisibility: .visible) {
-                    Button("Replace", role: .destructive) { save(drawing, replace: true) }
-                }
             }
         }
         .navigationTitle("Scan")
@@ -140,15 +139,16 @@ struct ScanView: View {
 
     private func metres(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(1))) }
 
-    private func save(_ drawing: Drawing, replace: Bool) {
+    private func save(_ drawing: Drawing) {
         saving = true
         Task {
             defer { saving = false }
             do {
-                try await server.save(drawing, picture: drawing.png(), floor: floor.id, replace: replace)
-                walk = WalkSession(server: server, floor: floor, plan: drawing.plan, alignment: Placement(drawing), hadScale: true, camera: model.camera)
+                let scan = if let saved { saved } else { try await server.save(drawing, picture: drawing.png(), name: name, floor: floor.id) }
+                saved = scan
+                walk = WalkSession(server: server, floor: floor, scan: scan.id, plan: drawing.plan, alignment: Placement(drawing), hadScale: true, camera: model.camera)
             } catch let error as Refused where error.status == 404 || error.status == 405 {
-                app.problem = "This Sashinator cannot take plans from Sash2Go yet. Update it first."
+                app.problem = "This Sashinator cannot save scans from this version of Sash2Go yet. Update it first."
             } catch { app.report(error) }
         }
     }

@@ -7,6 +7,8 @@ import SwiftUI
 final class WalkSession: Identifiable, Hashable {
     let floor: Floor
     let plan: Plan
+    /// The saved scan it is measured on, or nil for the plan that the floor uses.
+    private let scan: String?
     private(set) var alignment: Placement
     private(set) var points: [Point] = []
     private(set) var unsent: [Point] = []
@@ -30,10 +32,11 @@ final class WalkSession: Identifiable, Hashable {
     @ObservationIgnored private var jobs: [Task<Void, Never>] = []
 
     /// With the `camera` of a scan the walk starts where the scan ended.
-    init(server: Server, floor: Floor, plan: Plan, alignment: Placement, hadScale: Bool, camera: ARSession? = nil) {
+    init(server: Server, floor: Floor, scan: String? = nil, plan: Plan, alignment: Placement, hadScale: Bool, camera: ARSession? = nil) {
         self.server = server
         self.floor = floor
         self.plan = plan
+        self.scan = scan
         self.alignment = alignment
         self.hadScale = hadScale
         self.camera = camera ?? ARSession()
@@ -88,7 +91,7 @@ final class WalkSession: Identifiable, Hashable {
             trail.clear()
             if !hadScale, let scale = alignment.pixelsPerMetre {
                 hadScale = true
-                Task { try? await server.setScale(floor.id, scale) }
+                if scan == nil { Task { try? await server.setScale(floor.id, scale) } }
             }
         }
     }
@@ -158,7 +161,7 @@ final class WalkSession: Identifiable, Hashable {
         guard !unsent.isEmpty else { return }
         let batch = unsent
         do {
-            if survey == nil { survey = try await server.startSurvey(floor: floor.id, name: "Sash2Go \(Date.now.formatted(date: .abbreviated, time: .shortened))") }
+            if survey == nil { survey = try await server.startSurvey(floor: floor.id, scan: scan, name: "Sash2Go \(Date.now.formatted(date: .abbreviated, time: .shortened))") }
             guard let survey else { return }
             try await server.add(batch, to: survey.id)
             unsent.removeAll { batch.contains($0) }

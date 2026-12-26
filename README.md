@@ -12,7 +12,8 @@ Scans a floor with the LiDAR of an iPhone or iPad, then follows you while you wa
 - Other devices with iOS 17 can measure on a plan that is already in Sashinator: tap where you are, walk a few metres, tap again.
 - Maps download speed and delay between the phone and Sashinator.
 - **No signal strength.** Apple does not tell normal apps how strong the Wi-Fi is.
-- One scan makes one plan, and replaces the plan of that floor.
+- One scan makes one plan. It is saved in Sashinator, under **Wi-Fi Survey → Scans**, and never replaces the plan of the floor by itself.
+- Needs Sashinator 2.11 or later.
 
 ## Install
 

@@ -38,7 +38,15 @@ public struct Paired: Codable, Equatable, Sendable { public let token: String; p
 public struct Floor: Decodable, Identifiable, Hashable, Sendable { public let id: String; public let name: String; public let hasPlan: Bool }
 public struct Site: Decodable, Identifiable, Sendable { public let id: String; public let name: String; public let floors: [Floor] }
 public struct Survey: Decodable, Identifiable, Sendable { public let id: String; public let name: String }
-public struct FloorDetail: Decodable, Sendable { public let hasPlan: Bool; public let scale: Double?; public let walls: [Wall] }
+/// The plan of a floor, or a saved one.
+public struct PlanDetail: Decodable, Sendable {
+    public let hasPlan: Bool
+    public let scale: Double?
+    public let walls: [Wall]
+    /// Other plans of the floor. Older Sashinators have none.
+    public let scans: [SavedScan]?
+}
+public struct SavedScan: Decodable, Identifiable, Hashable, Sendable { public let id: String; public let name: String }
 
 /// One measurement. The id keeps the server from adding it twice when it is sent again.
 public struct Point: Codable, Identifiable, Equatable, Sendable {
@@ -143,15 +151,18 @@ public struct Server: Sendable {
     // ── Floors ──
 
     public func sites() async throws -> [Site] { try await get("/app/sites") }
-    public func floor(_ id: String) async throws -> FloorDetail { try await get("/app/floors/\(id)") }
-    public func plan(_ floor: String) async throws -> Data { try await ask("GET", "/app/floors/\(floor)/plan") }
+    public func floor(_ id: String) async throws -> PlanDetail { try await get("/app/floors/\(id)") }
+    public func scan(_ id: String) async throws -> PlanDetail { try await get("/app/scans/\(id)") }
+    public func picture(floor: String, scan: String?) async throws -> Data {
+        try await ask("GET", scan.map { "/app/scans/\($0)/plan" } ?? "/app/floors/\(floor)/plan")
+    }
 
     public func setScale(_ floor: String, _ scale: Double) async throws {
         _ = try await ask("PUT", "/app/floors/\(floor)/scale", body: Self.encoder.encode(["scale": scale]))
     }
 
-    /// Makes a scan the plan of a floor.
-    public func save(_ drawing: Drawing, picture: Data, floor: String, replace: Bool) async throws {
+    /// Saves a scan of a floor. The floor keeps its plan until somebody in Sashinator uses the scan instead.
+    public func save(_ drawing: Drawing, picture: Data, name: String, floor: String) async throws -> SavedScan {
         struct Layout: Encodable { let scale: Double; let walls: [Wall] }
         let layout = try Self.encoder.encode(Layout(scale: drawing.scale, walls: drawing.walls))
         let boundary = "sash2go-\(UUID().uuidString)"
@@ -162,16 +173,16 @@ public struct Server: Sendable {
             body.append(Data("\r\n".utf8))
         }
         part("name=\"layout\"", layout)
-        part("name=\"replace\"", Data("\(replace)".utf8))
+        part("name=\"name\"", Data(name.utf8))
         part("name=\"file\"; filename=\"scan.png\"\r\nContent-Type: image/png", picture)
         body.append(Data("--\(boundary)--\r\n".utf8))
-        _ = try await ask("PUT", "/app/floors/\(floor)/scan", body: body, type: "multipart/form-data; boundary=\(boundary)")
+        return try Self.decoder.decode(SavedScan.self, from: await ask("POST", "/app/floors/\(floor)/scans", body: body, type: "multipart/form-data; boundary=\(boundary)"))
     }
 
     // ── Measuring ──
 
-    public func startSurvey(floor: String, name: String) async throws -> Survey {
-        try await send("POST", "/app/surveys", ["floor_id": floor, "name": name])
+    public func startSurvey(floor: String, scan: String?, name: String) async throws -> Survey {
+        try await send("POST", "/app/surveys", ["floor_id": floor, "scan_id": scan, "name": name])
     }
 
     public func finish(_ survey: String) async throws {
