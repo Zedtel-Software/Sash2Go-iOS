@@ -49,7 +49,7 @@ final class CoreTests: XCTestCase {
 
     func testWalkingAfterAScanNeedsNoTaps() throws {
         let drawing = try XCTUnwrap(Drawing(room(turned: 0.3)))
-        var walk = Alignment(drawing)
+        var walk = Placement(drawing)
         XCTAssertTrue(walk.isReady)
         near(walk.toPlan(Spot(1.5, -0.5)), drawing.place(Spot(1.5, -0.5)))
         // The camera drifted by half a metre, and a tap says so.
@@ -59,7 +59,7 @@ final class CoreTests: XCTestCase {
 
     func testTwoTapsOnAPlan() {
         let truth = { (w: Spot) in Spot(300, 200) + w.turned(by: 1.1) * 40 }
-        var walk = Alignment(scale: nil)
+        var walk = Placement(scale: nil)
         XCTAssertNil(walk.toPlan(Spot(0, 0)))
         XCTAssertEqual(walk.here(walked: Spot(1, 1), plan: truth(Spot(1, 1))), .first)
         XCTAssertEqual(walk.here(walked: Spot(2, 1), plan: truth(Spot(2, 1))), .tooClose)
@@ -72,7 +72,7 @@ final class CoreTests: XCTestCase {
     }
 
     func testATapThatDoesNotFit() {
-        var walk = Alignment(scale: 40)
+        var walk = Placement(scale: 40)
         XCTAssertEqual(walk.here(walked: Spot(0, 0), plan: Spot(0, 0)), .first)
         XCTAssertEqual(walk.here(walked: Spot(4, 0), plan: Spot(400, 0)), .doesNotFit)
         XCTAssertEqual(walk.here(walked: Spot(4, 0), plan: Spot(160, 0)), .ready)

@@ -1,3 +1,4 @@
+import AVFoundation
 import Sash2GoCore
 import SwiftUI
 import VisionKit
@@ -26,7 +27,11 @@ struct ConnectView: View {
             } else {
                 Section {
                     if DataScannerViewController.isSupported {
-                        Button("Scan the QR code", systemImage: "qrcode.viewfinder") { scanning = true }
+                        Button("Scan the QR code", systemImage: "qrcode.viewfinder") {
+                            Task {
+                                if await AVCaptureDevice.requestAccess(for: .video) { scanning = true } else { app.problem = "Allow the camera for Sash2Go in the Settings app, or type the address." }
+                            }
+                        }
                     }
                     TextField("scan.example.com:411", text: $address)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()

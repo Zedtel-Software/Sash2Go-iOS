@@ -16,7 +16,7 @@ public struct Spot: Equatable, Sendable {
 /// The camera knows how the phone moved, but not where on the plan it started or which way that was. Two taps
 /// tell: "I am here", a few metres of walking, "and now I am here". Later taps correct the drift. After a scan
 /// no taps are needed, because the plan was made from the same metres.
-public struct Alignment: Sendable {
+public struct Placement: Sendable {
     private struct Anchor { let walked: Spot; let plan: Spot }
     public enum Answer: Sendable { case first, tooClose, doesNotFit, ready }
 

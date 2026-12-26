@@ -66,6 +66,7 @@ public struct Refused: LocalizedError, Sendable {
 }
 public struct Unavailable: LocalizedError, Sendable {
     public let text: String
+    public init(text: String) { self.text = text }
     public var errorDescription: String? { text }
 }
 

@@ -52,7 +52,7 @@ struct FloorView: View {
             if let plan {
                 PlanMap(plan: plan)
                 NavigationLink {
-                    WalkView(session: WalkSession(server: server, floor: floor, plan: plan, alignment: Alignment(scale: scale), hadScale: scale != nil))
+                    WalkView(session: WalkSession(server: server, floor: floor, plan: plan, alignment: Placement(scale: scale), hadScale: scale != nil))
                 } label: { Label("Measure on this plan", systemImage: "figure.walk").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
             } else if loaded {

@@ -7,7 +7,7 @@ import SwiftUI
 final class WalkSession: Identifiable, Hashable {
     let floor: Floor
     let plan: Plan
-    private(set) var alignment: Alignment
+    private(set) var alignment: Placement
     private(set) var points: [Point] = []
     private(set) var unsent: [Point] = []
     private(set) var me: Spot?
@@ -24,10 +24,13 @@ final class WalkSession: Identifiable, Hashable {
     @ObservationIgnored private var trail = Trail()
     @ObservationIgnored private var walked: Spot?
     @ObservationIgnored private var seen = 0.0
+    /// What to do with the next tap, for as long as that matters.
+    @ObservationIgnored private var advice = "Tap where you are on the plan."
+    @ObservationIgnored private var adviceUntil = Date.distantPast
     @ObservationIgnored private var jobs: [Task<Void, Never>] = []
 
     /// With the `camera` of a scan the walk starts where the scan ended.
-    init(server: Server, floor: Floor, plan: Plan, alignment: Alignment, hadScale: Bool, camera: ARSession? = nil) {
+    init(server: Server, floor: Floor, plan: Plan, alignment: Placement, hadScale: Bool, camera: ARSession? = nil) {
         self.server = server
         self.floor = floor
         self.plan = plan
@@ -74,13 +77,14 @@ final class WalkSession: Identifiable, Hashable {
     }
 
     func tapped(_ place: Spot) {
-        guard let walked else { return hint = "Wait until the camera knows where it is." }
+        guard let walked else { return }
+        adviceUntil = Date.now.addingTimeInterval(4)
         switch alignment.here(walked: walked, plan: place) {
-        case .first: hint = "Now walk at least 3 metres in a straight line, stop, and tap where you are."
-        case .tooClose: hint = "That was too short. Walk a bit further, then tap where you are."
-        case .doesNotFit: hint = "That does not fit the size of the plan. Tap exactly where you are."
+        case .first: advice = "Now walk at least 3 metres in a straight line, stop, and tap where you are."
+        case .tooClose: advice = "That was too short. Walk a bit further, then tap where you are."
+        case .doesNotFit: advice = "That does not fit the size of the plan. Tap exactly where you are."
         case .ready:
-            hint = nil
+            adviceUntil = .distantPast
             trail.clear()
             if !hadScale, let scale = alignment.pixelsPerMetre {
                 hadScale = true
@@ -108,12 +112,12 @@ final class WalkSession: Identifiable, Hashable {
         walked = now
         me = alignment.toPlan(now)
         if let me { trail.add(at: Date.now.timeIntervalSinceReferenceDate, me) }
-        if !alignment.isStarted { hint = "Tap where you are on the plan." } else if alignment.isReady { hint = nil }
+        hint = alignment.isReady && adviceUntil < .now ? nil : advice
     }
 
-    private func lost(_ advice: String) {
+    private func lost(_ reason: String) {
         me = nil
-        hint = advice
+        hint = reason
     }
 
     private func startOver() {
@@ -121,7 +125,8 @@ final class WalkSession: Identifiable, Hashable {
         me = nil
         trail.clear()
         alignment.restart()
-        hint = "The camera lost its place. Tap where you are on the plan."
+        advice = "The camera lost its place. Tap where you are on the plan."
+        hint = advice
     }
 
     // ── What ──
@@ -143,7 +148,7 @@ final class WalkSession: Identifiable, Hashable {
                 try await Task.sleep(for: .milliseconds(500))
             } catch is CancellationError { return } catch {
                 if Task.isCancelled { return }
-                if error is Refused { problem = error.localizedDescription; return }
+                if error is Refused { stop(); problem = error.localizedDescription; return }
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -157,7 +162,10 @@ final class WalkSession: Identifiable, Hashable {
             guard let survey else { return }
             try await server.add(batch, to: survey.id)
             unsent.removeAll { batch.contains($0) }
-        } catch let error as Refused { problem = error.localizedDescription } catch {}
+        } catch let error as Refused {
+            stop()
+            problem = error.localizedDescription
+        } catch {}
     }
 }
 

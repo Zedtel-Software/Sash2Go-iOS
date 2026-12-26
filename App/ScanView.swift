@@ -146,7 +146,7 @@ struct ScanView: View {
             defer { saving = false }
             do {
                 try await server.save(drawing, picture: drawing.png(), floor: floor.id, replace: replace)
-                walk = WalkSession(server: server, floor: floor, plan: drawing.plan, alignment: Alignment(drawing), hadScale: true, camera: model.camera)
+                walk = WalkSession(server: server, floor: floor, plan: drawing.plan, alignment: Placement(drawing), hadScale: true, camera: model.camera)
             } catch let error as Refused where error.status == 404 || error.status == 405 {
                 app.problem = "This Sashinator cannot take plans from Sash2Go yet. Update it first."
             } catch { app.report(error) }
