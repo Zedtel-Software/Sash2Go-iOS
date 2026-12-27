@@ -17,7 +17,7 @@ Scans a floor with the LiDAR of an iPhone or iPad, then follows you while you wa
 
 ## Install
 
-There is no App Store version. Every build makes `Sash2Go.ipa` without a signature, and you sign it with your own Apple ID while installing it, with a tool such as [xtool](https://github.com/xtool-org/xtool). With a free Apple ID the app works for 7 days, and then has to be installed again.
+There is no App Store version. Every build makes `Sash2Go.ipa` without a signature, and you sign it with your own Apple ID while installing it, with a tool such as [xtool](https://github.com/xtool-org/xtool). With a free Apple ID the app works for 7 days, and then has to be installed again. We are currently researching how we can properly deploy an App Store version, and apologize for the inconvenience a manual build may pose.
 
 ## Connect
 
