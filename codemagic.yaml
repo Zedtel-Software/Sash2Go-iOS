@@ -1,0 +1,28 @@
+# Builds started by hand in Codemagic, for when GitHub has no Mac free.
+workflows:
+  ios:
+    name: iPhone app (unsigned IPA)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: 26.3
+    scripts:
+      - name: Test
+        script: swift test --package-path Core
+      - name: Make the project
+        script: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen
+      - name: Build
+        script: |
+          xcodebuild -project Sash2Go.xcodeproj -scheme Sash2Go -configuration Release \
+            -destination generic/platform=iOS -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Pack
+        # Without a signature. Whoever installs it signs it with their own Apple ID.
+        script: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Sash2Go.app Payload/
+          zip -qry Sash2Go.ipa Payload
+    artifacts:
+      - Sash2Go.ipa
